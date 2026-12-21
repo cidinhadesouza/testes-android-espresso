@@ -1,0 +1,38 @@
+name: Extract project zip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip into repository root
+        run: |
+          set -e
+          rm -rf .__extract_tmp
+          mkdir .__extract_tmp
+          unzip -q -o projeto-espresso-cidinha.zip -d .__extract_tmp
+          src=".__extract_tmp"
+          if [ ! -e "$src/app" ]; then
+            shopt -s nullglob dotglob
+            entries=("$src"/*)
+            if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ] && [ -e "${entries[0]}/app" ]; then
+              src="${entries[0]}"
+            fi
+          fi
+          cp -a "$src"/. .
+          rm -rf .__extract_tmp
+          rm -f projeto-espresso-cidinha.zip
+          rm -f .github/workflows/extract-zip.yml
+          echo "Files in repository after extraction:"
+          find . -path ./.git -prune -o -type f -print | sort
+          echo "TOTAL_FILES=$(find . -path ./.git -prune -o -type f -print | wc -l)"
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Projeto DIO - Testes Android com Espresso"
+          git push
